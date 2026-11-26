@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin</title>
+<style>
+:root{--bg:#07060f;--panel:#110e22;--line:#2a2347;--text:#ece9ff;--dim:#9a94c0;--pink:#ff2e93;--cyan:#2ef2ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.5 system-ui,sans-serif;padding:24px}
+.w{max-width:760px;margin:0 auto}h1{font-size:1.4rem}h2{font-size:1.1rem;color:var(--cyan);margin-top:36px}
+input,textarea{width:100%;padding:10px 12px;margin:4px 0 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--text);font:inherit}
+label{color:var(--dim);font-size:.9rem}
+button{padding:10px 20px;background:var(--cyan);color:#04121a;border:0;border-radius:999px;font-weight:700;cursor:pointer}
+button.del{background:transparent;color:var(--pink);border:1px solid var(--pink)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--panel);border:1px solid var(--cyan);padding:10px 16px;border-radius:8px;display:none}
+.top{display:flex;justify-content:space-between;align-items:center}
+a{color:var(--cyan)}
+</style></head><body><div class="w" id="app"></div><div id="toast" role="status"></div>
+<script>
+const app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api = (m, u, b) => fetch(u, {method: m, headers: {'Content-Type': 'application/json'}, body: b ? JSON.stringify(b) : undefined});
+const toast = t => { const e = document.getElementById('toast'); e.textContent = t; e.style.display = 'block'; setTimeout(() => e.style.display = 'none', 2200); };
+const FIELDS = [['name','Name'],['headline','Headline'],['bio','Bio'],['skills','Skills (comma separated)'],['email','Email'],['tiktok','TikTok URL'],['instagram','Instagram URL'],['github','GitHub URL'],['telegram','Telegram URL']];
+
+function login(err = '') {
+  app.innerHTML = `<h1>Admin sign in</h1><label for="pw">Password</label><input id="pw" type="password" autocomplete="off"><label style="display:block;margin-bottom:12px"><input type="checkbox" id="show" style="width:auto;margin-right:8px">Show password</label><button id="go">Sign in</button><p style="color:var(--pink)">${esc(err)}</p>`;
+  const go = async () => { const r = await api('POST', '/api/login', {password: pw.value}); r.ok ? load() : login((await r.json()).error); };
+  document.getElementById('show').onchange = e => pw.type = e.target.checked ? 'text' : 'password';
+  pw.focus(); document.getElementById('go').onclick = go; pw.onkeydown = e => e.key === 'Enter' && go();
+}
+async function load() {
+  if (!(await api('GET', '/api/me')).ok) return login();
+  const {profile, projects} = await (await fetch('/api/site')).json();
+  const msgs = await (await api('GET', '/api/messages')).json();
+  app.innerHTML = `<div class="top"><h1>Portfolio admin</h1><span><a href="/" target="_blank">View site</a> · <a href="#" id="out">Sign out</a></span></div>
+  <h2>Profile</h2><div class="card">${FIELDS.map(([k,l]) => `<label>${l}</label>${k==='bio'?`<textarea rows="4" data-k="${k}">${esc(profile[k])}</textarea>`:`<input data-k="${k}" value="${esc(profile[k])}">`}`).join('')}<button id="saveP">Save profile</button></div>
+  <h2>Projects</h2>${projects.map(p => `<div class="card" data-id="${p.id}"><label>Title</label><input class="t" value="${esc(p.title)}"><label>Description</label><textarea class="d" rows="2">${esc(p.description)}</textarea><label>Tags</label><input class="g" value="${esc(p.tags)}"><label>Link</label><input class="u" value="${esc(p.url)}"><div class="row"><button class="sv">Save</button><button class="del">Delete</button></div></div>`).join('')}
+  <div class="card"><b>Add project</b><label>Title</label><input id="nt"><label>Description</label><textarea id="nd" rows="2"></textarea><label>Tags</label><input id="ng"><label>Link</label><input id="nu"><button id="add">Add project</button></div>
+  <h2>Messages (${msgs.length})</h2>${msgs.length ? msgs.map(m => `<div class="card"><div class="row"><b>${esc(m.name)} · <a href="mailto:${esc(m.email)}">${esc(m.email)}</a></b><button class="del dm" data-id="${m.id}">Delete</button></div><small style="color:var(--dim)">${esc(m.created_at)}</small><p style="white-space:pre-wrap">${esc(m.body)}</p></div>`).join('') : '<p style="color:var(--dim)">No messages yet.</p>'}`;
+  document.getElementById('out').onclick = async e => { e.preventDefault(); await api('POST', '/api/logout'); login(); };
+  saveP.onclick = async () => { const b = {}; app.querySelectorAll('[data-k]').forEach(i => b[i.dataset.k] = i.value); await api('PUT', '/api/profile', b); toast('Profile saved'); };
+  add.onclick = async () => { const r = await api('POST', '/api/projects', {title: nt.value, description: nd.value, tags: ng.value, url: nu.value}); r.ok ? load() : toast((await r.json()).error); };
+  app.querySelectorAll('.card[data-id]').forEach(c => {
+    const id = c.dataset.id;
+    c.querySelector('.sv').onclick = async () => { await api('PUT', '/api/projects/' + id, {title: c.querySelector('.t').value, description: c.querySelector('.d').value, tags: c.querySelector('.g').value, url: c.querySelector('.u').value}); toast('Project saved'); };
+    c.querySelector('.del').onclick = async () => { if (confirm('Delete this project?')) { await api('DELETE', '/api/projects/' + id); load(); } };
+  });
+  app.querySelectorAll('.dm').forEach(b => b.onclick = async () => { await api('DELETE', '/api/messages/' + b.dataset.id); load(); });
+}
+load();
+</script></body></html>

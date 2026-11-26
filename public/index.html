@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07060f;--panel:#110e22;--line:#2a2347;--text:#ece9ff;--dim:#9a94c0;--pink:#ff2e93;--cyan:#2ef2ff}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:400 1.05rem/1.65 'Hanken Grotesk',system-ui,sans-serif;min-height:100vh}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.wrap{max-width:960px;margin:0 auto;padding:0 24px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
+nav a{text-decoration:none;color:var(--dim);margin-left:22px}
+nav a:hover{color:var(--cyan)}
+nav b{font:800 1rem 'Unbounded';color:var(--text)}
+.hero{padding:12vh 0 10vh}
+h1{font:800 clamp(3rem,13vw,8.5rem)/.95 'Unbounded';letter-spacing:-.03em;color:#fff;
+  text-shadow:0 0 6px #fff,0 0 22px var(--pink),0 0 60px var(--pink);animation:ignite 1.6s steps(1) 1 both}
+@keyframes ignite{0%{opacity:.1;text-shadow:none}8%{opacity:1}12%{opacity:.15;text-shadow:none}20%{opacity:1}26%{opacity:.3}34%,100%{opacity:1}}
+.hero p.lead{font-size:clamp(1.2rem,3vw,1.7rem);color:var(--cyan);margin-top:28px;max-width:30ch;text-shadow:0 0 14px rgba(46,242,255,.45)}
+.hero .cta{display:inline-block;margin-top:36px;padding:14px 28px;border:1.5px solid var(--pink);border-radius:999px;text-decoration:none;font-weight:700;box-shadow:0 0 18px rgba(255,46,147,.4),inset 0 0 14px rgba(255,46,147,.2);transition:background .2s}
+.hero .cta:hover{background:rgba(255,46,147,.18)}
+section{padding:70px 0;border-top:1px solid var(--line)}
+h2{font:500 1.5rem 'Unbounded';margin-bottom:28px}
+#bio{max-width:62ch;color:var(--dim);font-size:1.15rem;white-space:pre-line}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.chip{padding:6px 14px;border:1px solid var(--line);border-radius:6px;color:var(--cyan);font-size:.95rem}
+.projects{display:grid;gap:18px}
+.proj{display:block;text-decoration:none;padding:26px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--pink);border-radius:4px 14px 14px 4px;transition:border-color .2s,transform .2s}
+a.proj:hover{border-color:var(--cyan);transform:translateX(4px)}
+.proj h3{font:500 1.15rem 'Unbounded';margin-bottom:8px}
+.proj p{color:var(--dim)} .proj small{display:block;margin-top:12px;color:var(--cyan)}
+form{display:grid;gap:14px;max-width:520px}
+input,textarea{width:100%;padding:13px 15px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--text);font:inherit}
+input:focus,textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(46,242,255,.15)}
+button{justify-self:start;padding:13px 28px;background:var(--cyan);color:#04121a;border:0;border-radius:999px;font:700 1rem inherit;cursor:pointer;box-shadow:0 0 22px rgba(46,242,255,.45)}
+#status{min-height:1.6em;color:var(--dim)}
+.links{display:flex;gap:22px;flex-wrap:wrap;margin-top:34px}
+.links a{color:var(--pink)}
+footer{padding:40px 0;color:var(--dim);font-size:.9rem;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){h1{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><b id="logo"></b><div><a href="#about">About</a><a href="#work">Work</a><a href="#contact">Contact</a></div></nav>
+  <header class="hero"><h1 id="name"></h1><p class="lead" id="headline"></p><a class="cta" href="#contact">Get in touch</a></header>
+  <section id="about"><h2>About</h2><p id="bio"></p><div class="chips" id="skills"></div></section>
+  <section id="work"><h2>Work</h2><div class="projects" id="projects"></div></section>
+  <section id="contact"><h2>Contact</h2>
+    <form id="form">
+      <input name="name" placeholder="Your name" required maxlength="100" aria-label="Your name">
+      <input name="email" type="email" placeholder="Your email" required aria-label="Your email">
+      <textarea name="body" rows="5" placeholder="Your message" required maxlength="2000" aria-label="Your message"></textarea>
+      <button>Send message</button><div id="status" role="status"></div>
+    </form>
+    <div class="links" id="links"></div>
+  </section>
+  <footer id="foot"></footer>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u) ? u : '';
+fetch('/api/site').then(r => r.json()).then(({profile: p, projects}) => {
+  document.title = p.name + ' — Portfolio';
+  $('logo').textContent = p.name; $('name').textContent = p.name;
+  $('headline').textContent = p.headline; $('bio').textContent = p.bio;
+  $('skills').innerHTML = p.skills.split(',').map(s => s.trim()).filter(Boolean).map(s => `<span class="chip">${esc(s)}</span>`).join('');
+  $('projects').innerHTML = projects.map(x => {
+    const u = safeUrl(x.url), tag = u ? 'a' : 'div';
+    return `<${tag} class="proj" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : ''}><h3>${esc(x.title)}</h3><p>${esc(x.description)}</p>${x.tags ? `<small>${esc(x.tags)}</small>` : ''}</${tag}>`;
+  }).join('');
+  const L = {tiktok: 'TikTok', instagram: 'Instagram', github: 'GitHub', telegram: 'Telegram'};
+  $('links').innerHTML = Object.entries(L).filter(([k]) => safeUrl(p[k])).map(([k, n]) => `<a href="${esc(p[k])}" target="_blank" rel="noopener">${n}</a>`).join('')
+    + (p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '');
+  $('foot').textContent = `© ${new Date().getFullYear()} ${p.name}`;
+});
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await fetch('/api/contact', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.fromEntries(new FormData(e.target)))});
+  const d = await r.json();
+  $('status').textContent = r.ok ? 'Message sent. Thank you!' : d.error;
+  if (r.ok) e.target.reset();
+});
+</script>
+</body>
+</html>
